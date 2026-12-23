@@ -1,217 +1,51 @@
-# Global AQI × Cigarette Calculator 🌍
+# AQIMap: World Air Quality Map
 
-A minimal, aesthetic web application that shows real-time Air Quality Index (AQI) of countries worldwide and calculates the cigarette equivalent you're breathing.
+**See how clean the air is in any country, and how many cigarettes a day it equals.** Click a country and you get its air quality index (AQI) and the cigarette number in one second.
 
-![Minimal Theme](https://img.shields.io/badge/theme-minimal%20editorial-000000?style=for-the-badge)
-![Static Site](https://img.shields.io/badge/hosting-GitHub%20Pages-ffffff?style=for-the-badge)
-![Vanilla JS](https://img.shields.io/badge/js-vanilla-666666?style=for-the-badge)
+**[Open aqimap.fun](https://aqimap.fun)**
 
-## ⚠️ IMPORTANT: API Key Required for Real Data
+![India selected on the map, showing its AQI and cigarettes per day](docs/screenshots/india.jpg)
 
-The app requires a **free API key** to display real AQI data. Without it, you'll see sample/demo data.
+## Features
 
-### Get Your Free API Key (2 minutes)
+- World map you can zoom and drag
+- Live AQI for 76 mapped countries, from the [World Air Quality Index project](https://waqi.info/)
+- When there is no live reading, it shows a yearly average instead and says so
+- Cigarettes per day for every reading
+- Light and dark mode
+- Works on phone and laptop
 
-1. Visit **[aqicn.org/data-platform/token/](https://aqicn.org/data-platform/token/)**
-2. Enter your email address
-3. Check your email and click the confirmation link
-4. Copy the API token you receive
-5. Open `js/app.js` and replace line 20:
-   ```javascript
-   const WAQI_TOKEN = 'YOUR_API_TOKEN_HERE';
-   ```
+![The full world map](docs/screenshots/world-map.jpg)
 
-That's it! Refresh the page and you'll see real global AQI data.
+## How the numbers work
+
+- **AQI:** the app searches monitoring stations for the country and its big cities, then combines their readings.
+- **Cigarettes:** `AQI / 22`. This is a rough picture to help you feel the number. It is not medical advice. The original idea, from Berkeley Earth, is that 22 µg/m³ of PM2.5 for a day is about one cigarette. It is based on PM2.5, not on AQI itself, so treat this as an estimate. My [AQI to cigarettes calculator](https://github.com/bhavishyasingla1/AQI-to-Cigarette-calculator) converts AQI to PM2.5 first.
+
+## Run it on your computer
+
+```bash
+git clone https://github.com/bhavishyasingla1/aqimap.git
+cd aqimap
+python3 -m http.server 8000
+```
+
+Open `http://localhost:8000`. To use your own data token, get one free from [aqicn.org](https://aqicn.org/data-platform/token/) and set it in `js/app.js`.
+
+## Where things are
+
+| File | Job |
+|---|---|
+| `js/app.js` | Draws the map with D3, fetches AQI, handles clicks |
+| `js/fallback-aqi-data.js` | Yearly averages used when there is no live reading |
+| `css/style.css` | Design, with light and dark mode |
+
+Built with plain JavaScript, [D3.js](https://d3js.org/) and TopoJSON. No build step.
+
+## License
+
+[MIT](LICENSE)
 
 ---
 
-## ✨ Features
-
-- **Real-time Global AQI Data**: Fetches live air quality data from WAQI (AQICN) API for 80+ countries
-- **Interactive World Map**: Hover over any country to see its current AQI with smooth color transitions
-- **Cigarette Equivalent**: Instantly see how many cigarettes/day you're effectively breathing
-- **Dark/Light Theme Toggle**: Switch between beautiful light and dark modes with saved preferences
-- **Zoom & Pan Controls**: Zoom in to see small countries, pan around, and reset view
-- **Premium Minimal Design**: Clean aesthetic theme with smooth animations and glassmorphic effects
-- **Smart Caching**: 5-minute cache to minimize API calls
-- **SEO Optimized**: Dynamic URLs, meta tags, and sitemap for better discoverability
-- **Fully Static**: Runs entirely in the browser, deployable on GitHub Pages
-- **Responsive**: Works seamlessly on desktop, tablet, and mobile devices
-
-## 🌍 Country Coverage
-
-The app includes comprehensive mapping for major countries across all continents:
-
-- **North America**: United States, Canada, Mexico
-- **Europe**: UK, France, Germany, Italy, Spain, Poland, Netherlands, and 20+ more
-- **Asia**: China, India, Japan, South Korea, Indonesia, Thailand, Vietnam, and 15+ more
-- **Middle East**: Turkey, Iran, Saudi Arabia, UAE, Israel, and more
-- **South America**: Brazil, Argentina, Chile, Colombia, Peru
-- **Africa**: Egypt, South Africa, Nigeria, Kenya, Morocco
-- **Oceania**: Australia, New Zealand
-
-## 📡 Data Source
-
-The app uses the **WAQI (World Air Quality Index)** API from [aqicn.org](https://aqicn.org), which aggregates data from:
-- Government monitoring stations
-- Environmental agencies worldwide
-- Scientific research institutions
-
-When multiple monitoring stations are available for a country, the app averages them for more accurate readings.
-
-## 🎨 Design Philosophy
-
-Inspired by premium minimal design:
-- Light mode: Soft blue gradient backgrounds with white countries
-- Dark mode: Deep navy backgrounds for reduced eye strain
-- Smooth transitions with zero delays for instant feedback
-- Vibrant AQI colors with glow effects for visual impact
-- Clean Inter typography for excellent readability
-- Subtle micro-animations throughout the interface
-- Glassmorphic popup panels with backdrop blur
-- Small countries are easily selectable without jumping on hover
-
-## 📊 The Formula
-
-The cigarette equivalent is calculated using:
-
-```
-Cigarettes per day = AQI / 22
-```
-
-This is based on research suggesting that exposure to an AQI of 22 is roughly equivalent to smoking one cigarette per day.
-
-## 🚀 Quick Start
-
-### Step 1: Get API Key
-1. Go to [aqicn.org/data-platform/token/](https://aqicn.org/data-platform/token/)
-2. Enter your email
-3. Click the link in your email to get your token
-
-### Step 2: Configure
-Open `js/app.js` and update line 20:
-```javascript
-const WAQI_TOKEN = 'your-token-here';
-```
-
-### Step 3: Run
-Open `index.html` in your browser, or use a local server:
-```bash
-# Using Python
-python -m http.server 8000
-
-# Using Node.js
-npx serve .
-```
-
-Visit http://localhost:8000 in your browser.
-
-## 📦 Project Structure
-
-```
-/global-aqi-monitor
-├── index.html              # Main HTML structure
-├── about.html              # About page
-├── how-to-use.html         # Usage instructions
-├── privacy-policy.html     # Privacy policy
-├── terms.html              # Terms & conditions
-├── disclaimer.html         # Disclaimer page
-├── css/
-│   ├── style.css          # Main theme styles with animations
-│   └── pages.css          # Styles for additional pages
-├── js/
-│   ├── app.js             # Core application logic & WAQI API
-│   ├── navigation.js      # Navigation menu handler
-│   └── fallback-aqi-data.js  # 2025 IQAir AQI fallback data
-├── manifest.json          # PWA manifest
-├── sitemap.xml            # SEO sitemap
-├── robots.txt             # Search engine instructions
-└── README.md              # This file
-```
-
-## 🌐 Deploy to GitHub Pages
-
-### Step 1: Configure API Key
-Make sure you've added your API token to `js/app.js` first!
-
-### Step 2: Create Repository
-1. Go to [github.com/new](https://github.com/new)
-2. Name your repository (e.g., `global-aqi-monitor`)
-3. Set it to **Public**
-4. Click **Create repository**
-
-### Step 3: Push Your Code
-```bash
-cd global-aqi-monitor
-git init
-git add .
-git commit -m "Global AQI Monitor"
-git remote add origin https://github.com/YOUR_USERNAME/global-aqi-monitor.git
-git branch -M main
-git push -u origin main
-```
-
-### Step 4: Enable GitHub Pages
-1. Go to your repository → **Settings** → **Pages**
-2. Under **Source**, select **main** branch
-3. Click **Save**
-4. Wait 1-2 minutes
-5. Your site is live at: `https://YOUR_USERNAME.github.io/global-aqi-monitor/`
-
-## 🗺️ How It Works
-
-1. **Map Rendering**: Uses D3.js with Natural Earth projection to render a world map from GeoJSON data
-2. **Hover Detection**: When you hover over a country, it queries the WAQI API for that country's major cities
-3. **Data Aggregation**: Averages AQI readings from multiple monitoring stations within the country
-4. **Color Mapping**: Applies pastel colors based on AQI severity (Good → Green, Hazardous → Red)
-5. **Side Panel**: Clicking a country opens a detailed panel showing AQI value and cigarette equivalent
-6. **Caching**: Results are cached for 5 minutes to reduce API calls
-
-## ⚡ Performance
-
-- **Selective Preloading**: Automatically preloads data for 20 major countries on page load
-- **Smart Caching**: 5-minute cache prevents redundant API requests
-- **Optimized Animations**: All transitions under 250ms for snappy feel
-- **Lazy Loading**: Countries load data only when hovered or clicked
-
-## 🛠️ Tech Stack
-
-- **HTML5** - Semantic structure
-- **CSS3** - Minimal editorial theme with custom properties
-- **Vanilla JavaScript** - No frameworks
-- **D3.js v7** - Map rendering and interactions
-- **WAQI API** - Real-time global AQI data
-
-## 📱 Responsive Design
-
-The application adapts to all screen sizes:
-- 💻 **Desktop**: Full map with side panel
-- 📱 **Tablet**: Scaled map with adaptive panels
-- 📱 **Mobile**: Full-screen map with overlay panel
-
-## 🤝 Contributing
-
-Contributions welcome! Feel free to:
-- Report bugs
-- Suggest countries or features
-- Submit pull requests
-- Improve data coverage
-
-## 📄 License
-
-MIT License - Free for personal or commercial use.
-
-## 🙏 Credits
-
-- World map data: [D3 Graph Gallery](https://www.d3-graph-gallery.com/)
-- AQI data: [WAQI/AQICN](https://aqicn.org)
-- Fonts: [Google Fonts - Inter](https://fonts.google.com/specimen/Inter)
-- Original design: Adapted from India AQI Monitor
-
----
-
-**Made with 💜 for global air quality awareness**
-
-## 🔗 Related Projects
-
-- [India AQI Monitor](../india-aqi-calc) - State-level AQI visualization for India
+Made by [Bhavishya Singla](https://bhavishyasingla.com). I build things with AI and show you how. [GitHub](https://github.com/bhavishyasingla1) · [LinkedIn](https://www.linkedin.com/in/bhavishyasingla1/)

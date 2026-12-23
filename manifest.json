@@ -1,7 +1,7 @@
 {
   "name": "AQIMap.fun - Global Air Quality Index Map",
   "short_name": "AQIMap",
-  "description": "Interactive global air quality index map with real-time and historical AQI data for 195+ countries",
+  "description": "Interactive global air quality index map with real-time and historical AQI data for countries around the world",
   "start_url": "/",
   "display": "standalone",
   "theme_color": "#dceeff",
