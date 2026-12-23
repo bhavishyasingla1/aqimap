@@ -16,8 +16,7 @@
 // Configuration - API Keys
 // =========================================
 
-// WAQI API Token - Get your free token from https://aqicn.org/data-platform/token/
-const WAQI_TOKEN = 'ff992c04fe07e110e36ede6250ef5f96e34eaa23';
+// The WAQI token stays on the server. See api/search.js.
 
 // Cache duration in milliseconds (5 minutes)
 const CACHE_DURATION = 5 * 60 * 1000;
@@ -161,7 +160,7 @@ const COUNTRY_DATA = {
  */
 async function fetchWAQISearchResults(keyword) {
     try {
-        const url = `https://api.waqi.info/search/?token=${WAQI_TOKEN}&keyword=${encodeURIComponent(keyword)}`;
+        const url = `/api/search?keyword=${encodeURIComponent(keyword)}`;
         const response = await fetch(url);
         const result = await response.json();
 
