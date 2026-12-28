@@ -269,23 +269,8 @@ async function fetchAQI(countryName) {
         return result;
     }
 
-    // 4. Last resort: use global estimate (should rarely happen)
-    console.warn(`  ⚠️ No data for ${countryName}, using global estimate`);
-    const cigarettesPerDay = parseFloat((60 / 22).toFixed(1));
-
-    const result = {
-        country: countryName,
-        aqi: 60,
-        dataType: 'estimated',
-        years_used: [2024, 2025],
-        source: 'Global Regional Average',
-        cigarettes_per_day: cigarettesPerDay,
-        note: 'Estimated AQI based on global regional average. Real-time monitoring not available.',
-        error: false
-    };
-
-    setCachedAQI(countryName, result);
-    return result;
+    // No observation or country history. Never substitute a fixed global value.
+    return { country: countryName, error: true };
 }
 
 
@@ -374,6 +359,7 @@ const popupAQIBar = document.getElementById('popup-aqi-bar');
 
 // Track active country element
 let activeCountryElement = null;
+let selectionId = 0;
 
 // Close popup event listener
 if (closePopupBtn) {
@@ -400,7 +386,16 @@ document.addEventListener('click', (e) => {
 function openPopup(countryName, data, countryElement = null) {
     popupCountry.textContent = getDisplayName(countryName);
 
-    // Calculate cigarettes
+    if (data.error) {
+        if (popupAQIBar) popupAQIBar.className = 'aqi-bar';
+        popupAQI.textContent = '—';
+        popupCig.textContent = '—';
+        popupNote.textContent = 'No reading available. Close and select this country to retry.';
+        popupNote.classList.remove('hidden');
+        popup.classList.add('open');
+        return;
+    }
+
     const cigarettes = data.cigarettes_per_day || calculateCigarettes(data.aqi);
 
     // Update AQI color bar at top
@@ -422,8 +417,8 @@ function openPopup(countryName, data, countryElement = null) {
     animateValue(popupCig, 0, cigarettes, 300, true);
 
     // Show note only for non-real-time data
-    if (data.dataType === '2-year average' || data.dataType === 'estimated') {
-        popupNote.textContent = 'Based on 2-year average data';
+    if (data.dataType === '2-year average') {
+        popupNote.textContent = data.note;
         popupNote.classList.remove('hidden');
     } else {
         popupNote.classList.add('hidden');
@@ -435,7 +430,8 @@ function openPopup(countryName, data, countryElement = null) {
 /**
  * Close popup
  */
-function closePopup() {
+function closePopup(resetHistory = true) {
+    ++selectionId;
     if (popup) {
         popup.classList.remove('open');
     }
@@ -450,13 +446,14 @@ function closePopup() {
     }
 
     // Reset URL to home
-    resetURL();
+    if (resetHistory) resetURL();
 }
 
 /**
  * Simple number animation with easing
  */
 function animateValue(obj, start, end, duration, isCigarette = false) {
+    const selection = selectionId;
     if (isNaN(end)) {
         obj.textContent = end;
         return;
@@ -464,6 +461,7 @@ function animateValue(obj, start, end, duration, isCigarette = false) {
 
     let startTimestamp = null;
     const step = (timestamp) => {
+        if (selection !== selectionId) return;
         if (!startTimestamp) startTimestamp = timestamp;
         const progress = Math.min((timestamp - startTimestamp) / duration, 1);
 
@@ -732,7 +730,6 @@ async function handleCountryClick(event, d) {
     // Use data-country attribute for consistent naming
     const countryName = d3.select(this).attr('data-country') || d.properties.name || 'Unknown';
     const countryElement = this;
-    const element = d3.select(this);
 
     // If clicking the same country that's already active, toggle popup closed
     if (activeCountryElement === countryElement && popup.classList.contains('open')) {
@@ -740,36 +737,30 @@ async function handleCountryClick(event, d) {
         return;
     }
 
-    // If there's a different active country, clear it first
+    await selectCountry(countryName, countryElement, true);
+}
+
+async function selectCountry(countryName, countryElement, updateHistory) {
+    const selection = ++selectionId;
+    const element = d3.select(countryElement);
+    popup.classList.remove('open');
     if (activeCountryElement && activeCountryElement !== countryElement) {
         d3.select(activeCountryElement).classed('active', false);
         clearCountryColors(activeCountryElement);
     }
 
     // Move clicked country to front
-    this.parentNode.appendChild(this);
+    countryElement.parentNode.appendChild(countryElement);
 
     // Add active class immediately for visual feedback
     element.classed('active', true);
     activeCountryElement = countryElement;
 
-    // Fetch AQI data
-    const data = await fetchAQI(countryName);
-
-    if (data.error) {
-        console.error('Failed to fetch AQI for', countryName);
-        element.classed('active', false);
-        activeCountryElement = null;
-        return;
-    }
-
-    // Clear hover color and apply AQI color
+    const data = await fetchAQI(countryName).catch(() => ({ error: true }));
+    if (selection !== selectionId) return;
     clearCountryColors(countryElement);
-    const colorClass = getAQIClass(data.aqi);
-    element.classed(colorClass, true);
-
-    // Update URL for SEO
-    updateURL(countryName);
+    if (!data.error) element.classed(getAQIClass(data.aqi), true);
+    if (updateHistory) updateURL(countryName);
 
     // Open popup with country data and element reference
     openPopup(countryName, data, countryElement);
@@ -892,16 +883,7 @@ async function loadCountryFromURL() {
     for (const countryElement of countries) {
         const name = d3.select(countryElement).datum()?.properties?.name;
         if (name === countryName) {
-            // Fetch and show data
-            const data = await fetchAQI(countryName);
-            if (!data.error) {
-                // Apply AQI color to country
-                const colorClass = getAQIClass(data.aqi);
-                d3.select(countryElement).classed(colorClass, true);
-
-                // Open popup
-                openPopup(countryName, data, countryElement);
-            }
+            await selectCountry(countryName, countryElement, false);
             break;
         }
     }
@@ -910,15 +892,10 @@ async function loadCountryFromURL() {
 /**
  * Handle browser back/forward buttons
  */
-window.addEventListener('popstate', (event) => {
-    if (event.state && event.state.country) {
-        // User went back/forward to a country page
-        loadCountryFromURL();
-    } else {
-        // User went back to home
-        closePopup();
-        document.title = 'AQIMap.fun - Global Air Quality Index Map';
-    }
+window.addEventListener('popstate', () => {
+    closePopup(false);
+    document.title = 'AQIMap.fun - Global Air Quality Index Map';
+    loadCountryFromURL();
 });
 
 /**
@@ -939,5 +916,5 @@ function resetURL() {
 // Load country from URL when page loads
 window.addEventListener('load', () => {
     // Small delay to ensure map is rendered
-    setTimeout(loadCountryFromURL, 500);
+    setTimeout(() => { if (selectionId === 0) loadCountryFromURL(); }, 500);
 });
